@@ -1,0 +1,2480 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Evaluador de Muestras EKUIS XML</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      margin-left: 40px;
+      background-color: #f9fcff;
+      font-family: Arial, sans-serif;
+    }
+    #modalLimites {
+      display:none;
+      position:fixed; top:10%; left:10%; width:60%; height:70%;
+      background:#f0f9ff;
+      border:2px solid #3399cc;
+      padding:20px;
+      overflow:auto;
+      z-index:1000;
+      font-size:0.85em;
+      box-shadow:0 4px 8px rgba(0,0,0,0.2);
+      border-radius:8px;
+    }
+    #modalLimites table {
+      border-collapse:collapse; width:100%; background:white;
+    }
+    #modalLimites table th, #modalLimites table td {
+      border:1px solid #ccc;
+      padding:6px;
+      text-align:left;
+    }
+    #modalLimites table thead {
+      background:#d0ecff;
+    }
+    button {
+      cursor:pointer;
+    }
+    pre#resumen {
+      white-space: pre-wrap;
+    }
+	
+
+
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0; top: 0;
+  width: 100%; height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  overflow: auto;
+}
+
+.modal-content {
+  background: #ffffff;
+  margin: 5% auto;
+  padding: 30px 40px;
+  border-radius: 12px;
+  max-width: 800px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+  font-family: 'Segoe UI', sans-serif;
+  position: relative;
+}
+
+.modal-header h2 {
+  color: #003366;
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.close-button {
+  position: absolute;
+  top: 20px;
+  right: 25px;
+  font-size: 28px;
+  border: none;
+  background: none;
+  color: #555;
+  cursor: pointer;
+}
+
+.close-button:hover {
+  color: #e00;
+}
+
+
+  </style>
+</head>
+<body>
+  <h2>Evaluador Interplanetario de Muestras EKUIS XML</h2>
+   <img src="escudo.jpg" alt="Escudo del municipio" width="200">
+  <input type="file" id="fileInput" accept=".xml" />
+  <button onclick="procesarXML()">Procesar</button>
+  <button onclick="mostrarModal()">Ver límites aplicados</button>
+  <br /><br />
+  <textarea id="output" rows="20" cols="100" placeholder="¡¡ Carga tu archivo XML y después dale al botón PROCESAR!!..."></textarea>
+  <br /><br />
+  <button onclick="descargar()">Descargar XML Modificado</button>
+  <button onclick="mostrarModalCompleto()">Ver listado completo de muestras</button>
+  <button onclick="generarTexto()">Ver operaciones procesadas</button>
+<button onclick="abrirModalOutsourcing()">Añadir análisis subcontratados</button>
+ 
+
+  <!-- Modal límites -->
+  <div id="modalLimites">
+    <h3>📋 Límites Aplicados según RD 3/2023</h3>
+	<h4>También se aplica pH&lt;6.5 y pH&lt;5.5 y relación nitrato/nitrito</h4>
+   
+    <div style="text-align:right;">
+      <button onclick="cerrarModal()" style="padding:6px 12px; background:#3399cc; color:white; border:none; border-radius:4px;">Cerrar</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th>nombre del Parámetro</th><th>Código</th><th>Límite Valor Paramétrico</th><th>Límite No Aptitud</th><th> Unidades</th></tr>
+      </thead>
+      <tbody id="tablaLimitesBody"></tbody>
+    </table>
+    <br />
+    <div style="text-align:right;">
+      <button onclick="cerrarModal()" style="padding:6px 12px; background:#3399cc; color:white; border:none; border-radius:4px;">Cerrar</button>
+    </div>
+  </div>
+  
+  <!-- Modal para listado completo -->
+  <div id="modalCompleto" style="display:none; position:fixed; top:10%; left:10%; width:80%; height:70%; background:#d0ecff; border:2px solid #3399cc; padding:20px; overflow:auto; z-index:1000; font-size:0.75em; box-shadow:0 4px 8px rgba(0,0,0,0.2); border-radius:8px;">
+    <h3>📋 Listado Completo de Muestras</h3>
+    <div style="text-align:right;">
+      <button onclick="cerrarModalCompleto()" style="padding:6px 12px; background:#3399cc; color:white; border:none; border-radius:4px;">Cerrar</button>
+    </div>
+    <table id="tablaCompleta" style="border-collapse:collapse; width:100%; background:white;">
+      <thead style="background:#d0ecff;">
+        <tr>
+		 <th></th>
+          <th>Referencia</th>
+          <th>Punto</th>
+          <th>Fecha</th>
+          <th style="text-align:center;">Motivo</th>
+          <th style="text-align:center;">Calificación</th>
+          <th>Observaciones calif.</th>
+          <th>Incumplimientos</th>
+		  <th>nº test</th>
+		  <th>Tipo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Se llenará dinámicamente -->
+      </tbody>
+    </table>
+    <br>
+    <div style="text-align:right;">
+      <button onclick="copiarTabla()">Copiar tabla al portapapeles</button>
+      <button onclick="descargarTablaTXT()">Descargar tabla como TXT</button>
+    </div>
+	
+	
+	  <div style="text-align:right;">
+      <button onclick="cerrarModalCompleto()" style="padding:6px 12px; background:#3399cc; color:white; border:none; border-radius:4px;">Cerrar</button>
+    </div>
+	
+	
+  </div>
+  
+  
+  
+  <!-- Modal edicion -->
+ <div id="modalEdicion" style="
+  display:none;
+  position:fixed;
+  top:10%;
+  left:50%;
+  transform:translateX(-50%);
+  background:#f5faff;
+  padding:20px;
+  border:1px solid #aacbe1;
+  border-radius:8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  z-index:10000;
+  width:600px;
+  max-height:90vh;
+  overflow-y:auto;
+  font-family:'Arial Narrow', sans-serif;
+  font-size:0.85em;
+">
+
+  <h3 id="tituloEdicion">✏️ Editar muestra</h3>
+  
+  <form id="formEdicion">
+    <input type="hidden" id="editReferencia">
+
+  <div style="display: flex; gap: 30px; flex-wrap: wrap; margin-bottom: 10px;">
+  <p><strong>Fecha análisis:</strong> <span id="editFecha"></span></p>
+  <p><strong>Punto:</strong> <span id="editPuntoNombre" style="font-style: italic;"></span></p>
+  <p><strong>Zona abastecimiento:</strong> <span id="editZona" style="font-style: italic;"></span></p>
+</div>
+
+	
+<div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 15px;">
+  <label style="display: flex; flex-direction: column; font-weight: bold;">
+    Tipo:
+    <select id="editTipo">
+      <option value="SUPER">SUPER</option>
+      <option value="GRIFO">GRIFO</option>
+      <option value="LIBRE">LIBRE</option>
+      <option value="COMPLE">COMPLE</option>
+    </select>
+  </label>
+
+  <label style="display: flex; flex-direction: column; font-weight: bold;">
+    Motivo:
+    <select id="editMotivo">
+      <option value="1">Programación</option>
+      <option value="2">Incidencia</option>
+      <option value="3">Vigilancia sanitaria</option>
+      <option value="5">Vigilancia municipal</option>
+    </select>
+  </label>
+
+  <label style="display: flex; flex-direction: column; font-weight: bold;">
+    Calificación:
+    <select id="editCalificacion">
+      <option value="1">Apta</option>
+      <option value="2">No apta</option>
+      <option value="3">Sin calificación</option>
+      <option value="6">Cumple RD</option>
+      <option value="7">Incumple RD</option>
+    </select>
+  </label>
+</div>
+
+
+    <label>Observaciones (Lab):<br>
+      <textarea id="editObslab" rows="2" style="width:100%"></textarea>
+    </label><br><br>
+
+    <label>Observaciones calificación:<br>
+      <textarea id="editObscal" rows="2" style="width:100%"></textarea>
+    </label><br><br>
+
+
+  
+  <!-- Botón para desplegar parámetros -->
+<button type="button" onclick="toggleParametros()" style="margin:10px 0;">🧪 Mostrar/Ocultar parámetros</button>
+   <button type="button" onclick="guardarEdicion()">Aceptar</button>
+    <button type="button" onclick="cerrarModalEdicion()">Cancelar</button>
+
+<!-- Acordeón -->
+
+<div id="contenedorParametros" style="
+  display:none;
+  border:1px solid #ccc;
+  padding:10px;
+  border-radius:6px;
+  background:#f9f9f9;
+  margin-top:10px;
+  max-height: 300px;
+  overflow-y: auto;
+">
+
+
+
+  <div id="parametrosEdicion">
+    <!-- Aquí se inyectarán los campos -->
+  </div>
+</div>
+
+  
+
+
+  </form>
+</div>
+
+  
+  
+ 
+
+<div id="logConversiones" style="margin-top:10px; background:#eef; padding:10px; border-left: 4px solid #3399cc; font-size: 0.9em;">
+  <strong>📝 Cambios detectados en unidades:</strong>
+  <ul id="logUnidades" style="margin-top: 5px; padding-left: 20px;"></ul>
+  <ul id="logProblemas" style="margin-top: 10px; padding-left: 20px;"></ul>
+</div>
+
+
+
+<div id="logCambiosUsuario" style="margin: 20px 0; background: #fdf6e3; border: 1px solid #e0c97f; padding: 10px; border-radius: 6px;">
+  <strong>📝 Cambios manuales en muestras:</strong>
+  <ul id="listaCambiosUsuario"></ul>
+</div>
+
+
+<div id="logParametrosSubcontratados" style="margin: 20px 0; background: #fdf6e3; border: 1px solid #e0c97f; padding: 10px; border-radius: 6px;">
+  <strong>📝 Analíticas subcontratadas añadidas:</strong>
+  <ul id="listaParamSubcontratados"></ul>
+</div>
+
+
+
+  <h3>Resumen:</h3>
+
+  <div style="margin-bottom:10px;">
+    <button onclick="copiarTextoSeguimiento()">Copiar Resumen</button>
+    <button onclick="descargarTextoSeguimiento()">Descargar Resumen (txt)</button>
+  </div>
+
+  <pre id="resumen" style="background:#f3f3f3; padding:10px; border:1px solid #ccc; white-space: pre-wrap; font-family: monospace;"></pre>
+
+  <div style="width: 300px; margin-bottom: 20px;">
+    <canvas id="chartPie"></canvas>
+  </div>
+
+  <div style="width: 100%; max-width: 800px;">
+    <canvas id="chartBar"></canvas>
+  </div>
+
+  <div style="width: 300px; margin-bottom: 20px;">
+    <canvas id="chartDonut"></canvas>
+  </div>
+
+
+ 
+  
+<div style="border: 1px solid #ccc; padding: 10px; margin: 10px 0; background-color: #f9f9f9; border-radius: 5px;">
+<h5> Códigos:</h5>
+<h5>⭐<u>Calificación:</u> 1 Apta / 2 No apta / 3 Sin calif. / 6 Cumple RD2023 / 7 Incumple RD2023</h5>
+<h5>💬<u>Motivo:</u> 1 Programación / 2 Incidencia / 3 Vigilancia Sanitaria / 5 Vigilancia Municipal</h5>
+</div>
+
+
+
+<!-- Modal parametros subcontratados -->
+
+
+
+<div id="modalOutsourcing" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Formulario de Parámetros subcontratados</h2>
+      <button class="close-button" onclick="cerrarModalOutsourcing()">×</button>
+    </div>
+
+    <label for="referencia">Referencia LIMS:</label>
+    <input type="text" id="referencia" class="highlight" maxlength="7" placeholder="pon el código" />
+
+    <table>
+      <thead>
+        <tr>
+          <th>Código</th>
+          <th>Ensayo</th>
+          <th>Tipo Resultado</th>
+          <th>Resultado</th>
+          <th>Unidad</th>
+        </tr>
+      </thead>
+      <tbody id="tablaParametros"></tbody>
+    </table>
+
+    <button onclick="generarXMLoutsourcing()">Aceptar</button>
+    <button style="margin-left: 10px;" onclick="cerrarModalOutsourcing()">Cerrar</button>
+
+    <textarea id="salidaXML" placeholder="XML generado aparecerá aquí..."></textarea>
+  </div>
+</div>
+
+
+
+
+
+
+
+
+<script>
+const limites = {
+  'AL': [200, 600, 'aluminio','µg/L'],
+  'AMON': [0.5, 1, 'amonio','mg/L'],
+  'SB': [10, null, 'antimonio','µg/L'],
+  'AS': [10, null, 'arsenico','µg/L'],
+  'BEN': [1, null, 'benceno','µg/L'],
+  'B': [1.5, null, 'boro','mg/L'],
+  'BRTO': [10, null, 'bromato','µg/L'],
+  'CD': [5, null, 'cadmio','µg/L'],
+  'CLORAT': [250, null, 'clorato','µg/L'],
+  'CLORIT': [250, null, 'clorito','µg/L'],
+  'CL2COB': [2, 3, 'cloro combinado','mg/L'],
+  'CL2LIB': [1, 5, 'cloro libre','mg/L'],
+  'CLO': [250, null, 'cloruro','mg/L'],
+  'CLVI': [0.5, null, 'cloruro de vinilo','µg/L'],
+  'CSF': [0, null, 'clostridios sulfitorreductores','UFC/100mL'],
+  'CLPER': [0, null, 'clostridium perfringens','UFC/100mL'],
+  'CU': [2, null, 'cobre','mg/L'],
+  'COTO': [0, 100, 'coliformes totales','UFC/100mL'],
+  'CONDUC': [2500, 4000, 'conductividad (20°C)','µS/cm'],
+  'CR': [50, null, 'cromo total','µg/L'],
+  'ENTCO': [0, null, 'enterococos','UFC/100mL'],
+  'ECOLI': [0, null, 'escherichia coli','UFC/100mL'],
+  'FE': [200, 600, 'hierro','µg/L'],
+  'LEG': [100, null, 'legionella spp','UFC/L'],
+  'LEGPN1': [100, null, 'legionella ser1','UFC/L'],
+  'LEGPN14': [100, null, 'legionella ser2-14','UFC/L'],
+  'MN': [50, 80, 'manganeso','µg/L'],
+  'NI': [20, null, 'níquel','µg/L'],
+  'NITRA': [50, null, 'nitrato','mg/L'],
+  'NITRI': [0.5, null, 'nitritos','mg/L'],
+  'OXI': [5, 7, 'oxidabilidad','mg/L'],
+  'PH': [9.5 , 10 , 'ph','_'],
+  'PLTOT': [0.5, null, 'plaguicidas, total','µg/L'],
+  'PB': [10, null, 'plomo','µg/L'],
+  'BH22': [100, 1000, 'rcto. bacterias heterótrofas','UFC/mL'],
+  'SE': [20, null, 'selenio','µg/L'],
+  'NA': [200, 600, 'sodio','mg/L'],
+  'SULF': [250, 750, 'sulfato','mg/L'],
+  'CLET': [10, null, 'tricloroeteno+tetracloroeteno','µg/L'],
+  'THM': [100, null, 'sum. trihalometanos','µg/L'],
+  'TURB': [4, null, 'turbidez','UNF'],
+  '12DCE': [3, null, '1,2-dicloroetano','µg/L'],
+  'CLVI': [0.5, null, 'cloruro de vinilo','µg/L'],
+  'BISFA': [2.5, null, 'bisfenol','µg/L'],
+  'COLO': [null, null, 'color','mg/L'],
+};
+
+const parametrosMinimos = ["PH", "CL2LIB", "ECOLI", "COTO", "NITRA", "NITRI"];
+const parametrosMinimosGrifo = ["ENTCO", "PH", "CL2LIB", "ECOLI", "COTO", "NITRA", "NITRI"];
+
+function obtenerMotivo(codigo) {
+  const motivos = {
+    1: "Programación",
+    2: "Incidencia",
+    3: "Vigilancia sanitaria",
+    4: "Comprobación incumplimiento",
+    5: "Vigilancia municipal"
+  };
+
+  return motivos[codigo] || "Motivo incorrecto!";
+}
+
+function obtenerCalif(codigo) {
+  const calificaciones = {
+    1: "Apta",
+    2: "No apta",
+    3: "Sin calificación",
+    4: "Cumple RD2003",
+    5: "Incumple RD2003",
+    6: "Cumple RD2023",
+    7: "Incumple RD2023"
+  };
+
+  return calificaciones[codigo] || "¡Calificación incorrecta!";
+}
+
+
+
+function generarResumenParametros(parametros) {
+  return parametros
+    .map(p => {
+      const lim = limites[p.codigo];
+      const tipo = p.tiporesultado;
+      const valor = parseFloat(p.resultado);
+
+      if (!lim || isNaN(valor)) return null;
+
+      const [vp, na] = lim;
+      let incumpleVP = false;
+      let superaNA = false;
+
+      // Lógica por tipo
+      if (["N", "T", "L"].includes(tipo)) {
+        // Normal y microbiología (VP = 0)
+        incumpleVP = valor > vp;
+        superaNA = na !== null && valor > na;
+      } else if (tipo === "G") {
+        incumpleVP = valor < vp;
+        superaNA = na !== null && valor < na;
+      }
+
+      // Si incumple, formatear con * o **
+      if (incumpleVP) {
+        const nombre = (lim[2] || p.codigo).toUpperCase();
+        const unidad = lim[3] || "";
+        const asteriscos = superaNA ? "**" : "*";
+        return `${nombre}: ${p.resultado} ${unidad} ${asteriscos}`;
+      }
+
+      return null;
+    })
+    .filter(Boolean)
+    .join(" | ");
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const puntosInfo = [
+  {
+    "nombre": "CC Aldave",
+    "cod": "01010059111",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "CC Judimendi",
+    "cod": "01010059105",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Arcaute",
+    "cod": "01010059223",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "CC Lakua Sansomendi",
+    "cod": "01010059087",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "CC abetxuko",
+    "cod": "01010059167",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Betoño pueblo",
+    "cod": "01010059120",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "CC Ariznavarra",
+    "cod": "01010059108",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "CC Iparralde",
+    "cod": "01010059085",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "CC Hegoalde",
+    "cod": "01010059084",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Elorriaga",
+    "cod": "01010059063",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Asteguieta",
+    "cod": "01010059231",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Arangiz",
+    "cod": "01010059075",
+    "zona": "ZA Gorbea"
+  },
+  {
+    "nombre": "Gamarra Mayor",
+    "cod": "01010059230",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "CC Arana",
+    "cod": "01010059156",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "CC Arriaga",
+    "cod": "01010059102",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "CC Campillo",
+    "cod": "01010059144",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "CC El Pilar",
+    "cod": "01010059100",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "CC Europa",
+    "cod": "01010059086",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Polidep San Andrés",
+    "cod": "01010059161",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Complejo deportivo Betoño",
+    "cod": "01010059169",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Complejo deportivo Mendizorrotza",
+    "cod": "01010059162",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Parque Gamarra",
+    "cod": "01010059170",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Polidep Aranalde",
+    "cod": "01010059157",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Polidep Landazuri",
+    "cod": "01010059158",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Polidep Ibaiondo",
+    "cod": "01010059172",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Arcaia",
+    "cod": "01010059069",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Bolivar",
+    "cod": "01010059067",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Gamiz",
+    "cod": "01010059030",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Mendiola",
+    "cod": "01514059007",
+    "zona": "ZA Mendiola-Monasterio"
+  },
+  {
+    "nombre": "Monasterioguren",
+    "cod": "01514059002",
+    "zona": "ZA Mendiola-Monasterio"
+  },
+  {
+    "nombre": "Otazu",
+    "cod": "01010059031",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Ullibarri Olleros",
+    "cod": "01010059095",
+    "zona": "ZA Ullibarri Olleros"
+  },
+  {
+    "nombre": "Aberásturi",
+    "cod": "01010059210",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Andollu",
+    "cod": "01010059220",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Cerio",
+    "cod": "01010059040",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Argandoña",
+    "cod": "01010059221",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Ascarza",
+    "cod": "01010059222",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Ilarratza",
+    "cod": "01010059041",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Villafranca",
+    "cod": "01010059044",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Ullibarri Arrazua",
+    "cod": "01010059052",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Junguitu",
+    "cod": "01010059043",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Lubiano",
+    "cod": "01010059042",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Matauco",
+    "cod": "01010059072",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Oreitia",
+    "cod": "01499059000",
+    "zona": "ZA Elgea"
+  },
+  {
+    "nombre": "Gometxa",
+    "cod": "01559059002",
+    "zona": "ZA Gometxa"
+  },
+  {
+    "nombre": "Zuazo Vitoria",
+    "cod": "01010059218",
+    "zona": "ZA Gometxa"
+  },
+  {
+    "nombre": "Berrostegieta",
+    "cod": "01554059002",
+    "zona": "ZA Berrostegieta"
+  },
+  {
+    "nombre": "Castillo",
+    "cod": "01010059125",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Gardelegui",
+    "cod": "01010059226",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Lasarte",
+    "cod": "01010059029",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Esquivel",
+    "cod": "01010059217",
+    "zona": "Sin ZA"
+  },
+  {
+    "nombre": "Ariñez",
+    "cod": "01010059033",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Mendoza",
+    "cod": "01010059039",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Lermanda",
+    "cod": "01010059065",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Margarita",
+    "cod": "01010059037",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Subijana de Alava",
+    "cod": "01010059134",
+    "zona": "ZA Subijana"
+  },
+  {
+    "nombre": "Crispijana",
+    "cod": "01010059002",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Zumelzu",
+    "cod": "01010059054",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Yurre",
+    "cod": "01010059061",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Hueto Abajo",
+    "cod": "01556059006",
+    "zona": "ZA Huetos"
+  },
+  {
+    "nombre": "Hueto Arriba",
+    "cod": "01556059012",
+    "zona": "ZA Huetos"
+  },
+  {
+    "nombre": "Estarrona",
+    "cod": "01010059036",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Gobeo",
+    "cod": "01010059066",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Martioda",
+    "cod": "01010059038",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Lopidana",
+    "cod": "01010059068",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Artaza de Foronda",
+    "cod": "01010059224",
+    "zona": "ZA Mandojana"
+  },
+  {
+    "nombre": "Gereña",
+    "cod": "01600059004",
+    "zona": "ZA Mandojana"
+  },
+  {
+    "nombre": "Antezana",
+    "cod": "01010059073",
+    "zona": "ZA Gorbea"
+  },
+  {
+    "nombre": "Foronda",
+    "cod": "01010059074",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Legarda",
+    "cod": "01600059005",
+    "zona": "ZA Mandojana"
+  },
+  {
+    "nombre": "Mandojana",
+    "cod": "01600059003",
+    "zona": "ZA Mandojana"
+  },
+  {
+    "nombre": "Ullibarri Viña",
+    "cod": "01010059078",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Mendiguren",
+    "cod": "01010059076",
+    "zona": "ZA Gorbea"
+  },
+  {
+    "nombre": "Amarita",
+    "cod": "01010059045",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Miñano Mayor",
+    "cod": "01010059142",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Miñano Menor",
+    "cod": "01010059055",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Gamarra Menor",
+    "cod": "01010059077",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Retana",
+    "cod": "01010059064",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Residencia San Prudencio",
+    "cod": "01010059145",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Residencia Etxebidea",
+    "cod": "01010059146",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Residencia Juan Pablo I",
+    "cod": "01010059154",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Residencia Alto del Prado",
+    "cod": "01010059155",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Residencia Ariznavarra",
+    "cod": "01010059147",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Residencia Herm pobres",
+    "cod": "01010059148",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Residencia Txagorritxu",
+    "cod": "01010059149",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Residencia Ajuria",
+    "cod": "01010059094",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Residencia Casa Aurora",
+    "cod": "01010059150",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Residencia Los arquillos",
+    "cod": "01010059151",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Residencia Los Molinos",
+    "cod": "01010059152",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Residencia Zadorra Abetxuko",
+    "cod": "01010059153",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "CC Salburua",
+    "cod": "01010059159",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Ayuntamiento S Martin",
+    "cod": "01010059166",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "CC Zabalgana AFCH",
+    "cod": "01010059165",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Landaberde",
+    "cod": "01010059173",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Virgen Blanca",
+    "cod": "01010059174",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil ARANA",
+    "cod": "01010059175",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Aranbizkarra",
+    "cod": "01010059176",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil El Pilar",
+    "cod": "01010059177",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Haurtzaro",
+    "cod": "01010059178",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Txagorritxu",
+    "cod": "01010059179",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Tximeleta",
+    "cod": "01010059180",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Zaramaga",
+    "cod": "01010059181",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Gloria Fuertes",
+    "cod": "01010059182",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Ibaiondo",
+    "cod": "01010059183",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Lakuabizkarra",
+    "cod": "01010059185",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Sansomendi",
+    "cod": "01010059186",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Txantxangorri",
+    "cod": "01010059187",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Ariznavarra",
+    "cod": "01010059188",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Gurutzmendi",
+    "cod": "01010059189",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Izarra",
+    "cod": "01010059190",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Henrike Knorr",
+    "cod": "01010059191",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Katagorri",
+    "cod": "01010059192",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Salburua",
+    "cod": "01010059193",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Galtzagorri",
+    "cod": "01010059197",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Mariturri",
+    "cod": "01010059194",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Ortzadar",
+    "cod": "01010059195",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Escuela Infantil Zabalgana",
+    "cod": "01010059196",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Armentia",
+    "cod": "01010059229",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Aretxabaleta",
+    "cod": "01010059130",
+    "zona": "ZA Vitoria"
+  },
+  {
+    "nombre": "Vivero Municipal Olarizu",
+    "cod": "01010059234",
+    "zona": "ZA Vitoria"
+  },
+];
+
+
+
+
+function obtenernombrePunto(codigo) {
+ const limpio = codigo.toString().padStart(11, '0').trim();
+  const punto = puntosInfo.find(p =>
+     p.cod.toString().padStart(11, '0').trim() === limpio
+  );
+
+  return punto ? punto.nombre : limpio;
+}
+
+
+
+
+let pieChart, barChart;
+
+
+function parseFecha(fechaStr) {
+  // Convierte "28/02/2022" a un objeto Date
+  const [dia, mes, anio] = fechaStr.split("/");
+  return new Date(`${anio}-${mes}-${dia}`);
+}
+
+
+
+function procesarXML() {
+  window.muestrasArray = [];
+  let correccionesRealizadas = [];
+let logProblemasMostrado = false;
+  const file = document.getElementById('fileInput').files[0];
+  if (!file) {
+    alert("⚠️ Por favor, selecciona un archivo XML antes de procesar.");
+    return;
+  }
+
+  const reader = new FileReader();
+  
+  
+  reader.onload = function (e) {
+    const parser = new DOMParser();
+    const xmlDoc = parser.parseFromString(e.target.result, "text/xml");
+    const muestras = xmlDoc.getElementsByTagName("muestra");
+
+    // Obtener fechas para intervalo
+    let fechas = [];
+    for (let muestra of muestras) {
+	
+	const punto = muestra.getAttribute("punto");
+const referencia = muestra.getAttribute("referencia");
+const fechaAna = muestra.getAttribute("fechaana");
+const fechaRec = muestra.getAttribute("fecharec");
+const motivo = muestra.getAttribute("motivo");
+const obslab = muestra.getAttribute("obslab");
+
+// Validación 1: fechaana <= fecharec
+
+
+if (fechaAna && fechaRec) {
+  const fechaAnaDate = parseFecha(fechaAna);
+  const fechaRecDate = parseFecha(fechaRec);
+
+  if (fechaRecDate > fechaAnaDate) {
+    const logListProblemas = document.getElementById("logProblemas");
+    if (!logProblemasMostrado) {
+      const titulo = document.createElement("li");
+      titulo.innerHTML = "⚠️ <strong>Problemas detectados no corregidos:</strong>";
+      logListProblemas.appendChild(titulo);
+      logProblemasMostrado = true;
+    }
+
+    const li = document.createElement("li");
+    li.textContent = `⚠️ Fecha inválida - Ref: ${referencia} | fechaana (${fechaAna}) posterior a fecharec (${fechaRec})`;
+    logListProblemas.appendChild(li);
+  }
+}
+
+
+// Validación 2: motivo solo puede ser 1,2,3,5
+if (motivo && !["1", "2", "3", "5"].includes(motivo)) {
+  const logListProblemas = document.getElementById("logProblemas");
+  if (!logProblemasMostrado) {
+    const titulo = document.createElement("li");
+    titulo.innerHTML = "⚠️ <strong>Problemas detectados no corregidos:</strong>";
+    logListProblemas.appendChild(titulo);
+    logProblemasMostrado = true;
+  }
+  const li = document.createElement("li");
+  li.textContent = `⚠️ Motivo inválido - Ref: ${referencia} | Valor recibido: ${motivo}`;
+  logListProblemas.appendChild(li);
+}
+
+// Validación 3: si motivo == 2 → obslab debe contener número de referencia
+
+if (motivo === "2" && (!obslab || !/\d{6,}/.test(obslab))) {
+
+
+  const logListProblemas = document.getElementById("logProblemas");
+  if (!logProblemasMostrado) {
+    const titulo = document.createElement("li");
+    titulo.innerHTML = "⚠️ <strong>Problemas detectados no corregidos:</strong>";
+    logListProblemas.appendChild(titulo);
+    logProblemasMostrado = true;
+  }
+  const li = document.createElement("li");
+  li.textContent = `⚠️ Falta referencia a num LIMS origen incidencia en obslab - Ref: ${referencia} | obslab: ${obslab || "vacío"}`;
+  logListProblemas.appendChild(li);
+}
+
+
+if (punto) {
+  if (punto.length === 10) {
+  const puntoCorregido = "0" + punto;
+  muestra.setAttribute("punto", puntoCorregido);
+  correccionesRealizadas.push(`🔧 Punto corregido - Ref: ${referencia} | Original: ${punto} → Corregido: ${puntoCorregido}`);
+}
+ else if (punto.length !== 11) {
+    const logListProblemas = document.getElementById("logProblemas");
+
+    if (!logProblemasMostrado) {
+      const titulo = document.createElement("li");
+      titulo.innerHTML = "⚠️ <strong>Problemas detectados no corregidos:</strong>";
+      logListProblemas.appendChild(titulo);
+      logProblemasMostrado = true;
+    }
+
+    const li = document.createElement("li");
+    li.textContent = `⚠️ Punto inválido - Ref: ${referencia} | Punto: ${punto} (${punto.length} caracteres)`;
+    logListProblemas.appendChild(li);
+  }
+}
+	
+      const fecha = muestra.getAttribute("fechaana");
+      if (fecha) fechas.push(fecha);
+    }
+		
+	
+    fechas.sort();
+    const fechaInicio = fechas[0] || "N/A";
+    const fechaFin = fechas[fechas.length - 1] || "N/A";
+	
+	window.fechaInicioGlobal = fechaInicio.replaceAll("/", "-");
+window.fechaFinGlobal = fechaFin.replaceAll("/", "-");
+
+    let resumen = "";
+    let total = muestras.length;
+    let noAptas = 0, conSalvedades = 0, aptas = 0;
+	let incumplenVPConMinimos = 0;
+    let motivos = {};
+    let tipos = { SUPER: 0, GRIFO: 0 };
+    let incidencias = {};
+	
+	//let calif6CumpleVP = 0; // ✅ muestras con calif=6 y sin incumplidos
+	let calif7 = 0;
+	let calif6 = 0;        // Código 6 sin incumplimientos
+    let salvedades6 = 0;   // Código 6 con salvedades (incumplimientos leves)
+    let incumplenVPsinMinimos = 0;   // código 6, con incumplidos
+
+
+    resumen += `📋 Total de muestras analizadas: ${total}\n`;
+    resumen += `🗓 Intervalo de fechas: ${fechaInicio} a ${fechaFin}\n\n`;
+
+    const codigosSuper = ["OXI", "B", "AS", "SB", "ENTCO", "CLPER", "CSF"];
+
+    let muestrasArray = [];
+
+
+
+    for (let muestra of muestras) {
+      const parametros = muestra.getElementsByTagName("parametro");
+	  	  
+	  // Validación: parámetros repetidos por código en una misma muestra
+const codigosVistos = new Set();
+for (let param of parametros) {
+  const codigo = param.getAttribute("codigo");
+  if (codigosVistos.has(codigo)) {
+    const logListProblemas = document.getElementById("logProblemas");
+    if (!logProblemasMostrado) {
+      const titulo = document.createElement("li");
+      titulo.innerHTML = "⚠️ <strong>Problemas detectados no corregidos:</strong>";
+      logListProblemas.appendChild(titulo);
+      logProblemasMostrado = true;
+    }
+
+    const referencia = muestra.getAttribute("referencia");
+    const li = document.createElement("li");
+    li.textContent = `⚠️ Parámetro repetido - Ref: ${referencia} | Código duplicado: ${codigo}`;
+    logListProblemas.appendChild(li);
+    break; // salimos si ya hay repetido
+  } else {
+    codigosVistos.add(codigo);
+  }
+}  
+
+      // Asignar tipo  GRIFO si motivo es 5
+	
+	
+	const motivo = muestra.getAttribute("motivo");
+let tipoAsignado = muestra.getAttribute("tipo");
+
+if (motivo === "5") {
+  tipoAsignado = "GRIFO";
+  muestra.setAttribute("tipo", tipoAsignado);
+}
+
+// Asegura que tipoAsignado tenga un valor válido
+if (!["SUPER", "GRIFO"].includes(tipoAsignado)) {
+  tipoAsignado = "SUPER"; // o el valor por defecto deseado
+  muestra.setAttribute("tipo", tipoAsignado);
+}
+
+// Inicializa si no existe
+tipos[tipoAsignado] = (tipos[tipoAsignado] ?? 0) + 1;
+
+
+      let incumplidos2 = [];
+      let incumplidos6 = [];
+      let nitri = null, nitra = null;
+
+      for (let param of parametros) {
+        const codigo = param.getAttribute("codigo");
+        let resultadoStr = param.getAttribute("resultado");
+
+        // Intentar convertir resultadoStr a número
+        const resultadoNum = parseFloat(resultadoStr.replace(",", "."));
+		
+
+		
+        const esNumero = !isNaN(resultadoNum);
+				
+		
+const referencia = muestra.getAttribute("referencia");
+
+// CLORAT y CLORIT: mg/L → µg/L
+if (
+  ['CLORAT', 'CLORIT'].includes(codigo) &&
+  esNumero &&
+  param.getAttribute("unimed")?.toLowerCase() === "mg/l"
+) {
+  const original = resultadoNum;
+  const nuevoResultado = resultadoNum * 1000;
+  param.setAttribute("resultado", nuevoResultado.toString());
+  param.setAttribute("unimed", "µg/l");
+  registrarLogConversion(referencia, codigo, original, nuevoResultado, "µg/L");
+
+ correccionesRealizadas.push(`🔧 Unidad corregida - Ref: ${referencia}, Código: ${codigo} | ${original} mg/L → ${nuevoResultado} µg/L`);
+
+}
+
+
+
+if (['CU', 'B'].includes(codigo) && esNumero) {
+  const unidad = param.getAttribute("unimed")?.toLowerCase();
+  const original = resultadoNum;
+
+  // Caso 1: unidad no es mg/L → asumimos µg/L → convertimos
+  if (unidad !== "mg/l") {
+    const nuevoResultado = original / 1000;
+    param.setAttribute("resultado", nuevoResultado.toString());
+    param.setAttribute("unimed", "mg/l");
+    registrarLogConversion(referencia, codigo, original, nuevoResultado, "mg/L");
+  }
+  // Caso 2: unidad es mg/L y resultado > 0.6 → sospechamos error → convertimos igualmente
+  else if (original > 0.6) {
+    const nuevoResultado = original / 1000;
+    param.setAttribute("resultado", nuevoResultado.toString());
+    param.setAttribute("unimed", "mg/l");
+    registrarLogConversion(referencia, codigo, original, nuevoResultado, "mg/L (corregido por sospecha)");
+  }
+}
+
+
+
+// PLTOT: ng/L → µg/L
+if (
+  codigo === 'PLTOT' &&
+  esNumero &&
+  param.getAttribute("unimed")?.toLowerCase() === "ng/l"
+) {
+  const original = resultadoNum;
+  const nuevoResultado = resultadoNum / 1000;
+  param.setAttribute("resultado", nuevoResultado.toString());
+  param.setAttribute("unimed", "µg/l");
+  registrarLogConversion(referencia, codigo, original, nuevoResultado, "µg/L");
+  correccionesRealizadas.push(`🔧 Unidad corregida - Ref: ${referencia}, Código: PLTOT | ng/L → µg/L`);
+
+}
+		
+		
+		// 🔎 Validación 4: Si LEG > 100, debe haber LEGPN1 o LEGPN14 en la misma muestra
+const parametros = muestra.querySelectorAll("parametro");
+let legMayor100 = false;
+let tieneLEGPN = false;
+
+parametros.forEach(p => {
+  const codigo = p.getAttribute("codigo");
+  const resultado = parseFloat(p.getAttribute("resultado"));
+
+  if (codigo === "LEG" && resultado > 100) {
+    legMayor100 = true;
+  }
+  if (codigo === "LEGPN1" || codigo === "LEGPN14") {
+    tieneLEGPN = true;
+  }
+});
+
+if (legMayor100 && !tieneLEGPN) {
+  const logListProblemas = document.getElementById("logProblemas");
+  if (!logProblemasMostrado) {
+    const titulo = document.createElement("li");
+    titulo.innerHTML = "⚠️ <strong>Problemas detectados no corregidos:</strong>";
+    logListProblemas.appendChild(titulo);
+    logProblemasMostrado = true;
+  }
+
+  const li = document.createElement("li");
+  li.textContent = `⚠️ Muestra ${referencia}: LEG > 100 pero falta LEGPN1 o LEGPN14`;
+  logListProblemas.appendChild(li);
+}
+
+
+        // --- NUEVO: Reglas para COTONMP, COTO y BH22 ---
+        if (["LEG", "LEGPN", "LEGPN214","COTONMP", "COTO", "BH22","CSF","CLPER","ENTCO","ECOLI"].includes(codigo) && esNumero) {
+  if (resultadoNum >= 1 && resultadoNum <= 2) {
+    param.setAttribute("resultado", "Presencia < 3");
+    param.setAttribute("tiporesultado", "X");
+    correccionesRealizadas.push(`🔧 Resultado ajustado - Ref: ${referencia}, Código: ${codigo} | Valor: ${resultadoNum} → Presencia < 3`);
+  } else if (resultadoNum >= 3 && resultadoNum <= 9) {
+    param.setAttribute("resultado", "R.E. " + resultadoStr);
+    param.setAttribute("tiporesultado", "R");
+    correccionesRealizadas.push(`🔧 Resultado ajustado - Ref: ${referencia}, Código: ${codigo} | Valor: ${resultadoNum} → R.E. ${resultadoStr}`);
+  }
+}
+
+
+        if (codigo === 'NITRI' && esNumero) nitri = resultadoNum;
+        if (codigo === 'NITRA' && esNumero) nitra = resultadoNum;
+
+        if (codigo === 'PH' && esNumero) {
+          if (resultadoNum > 10 || resultadoNum < 5.5) {
+            incumplidos2.push("ph");
+            incidencias["ph (no apto)"] = (incidencias["ph (no apto)"] || 0) + 1;
+          } else if (resultadoNum > 9.5 || resultadoNum < 6.5) {
+            incumplidos6.push("ph");
+            incidencias["ph (valor paramétrico)"] = (incidencias["ph (valor paramétrico)"] || 0) + 1;
+          }
+          continue;
+        }
+
+        if (!(codigo in limites) || !esNumero) continue;
+        const [limPerm, limNoApt, nombre] = limites[codigo];
+
+        if (limNoApt !== null && resultadoNum > limNoApt) {
+          incumplidos2.push(nombre);
+          incidencias[nombre + " (no apto)"] = (incidencias[nombre + " (no apto)"] || 0) + 1;
+        } else if (limPerm !== null && resultadoNum > limPerm) {
+          incumplidos6.push(nombre);
+          incidencias[nombre + " (valor paramétrico)"] = (incidencias[nombre + " (valor paramétrico)"] || 0) + 1;
+        }
+      }
+
+      if (nitra !== null && nitri !== null) {
+        const formula = (nitra / 50) + (nitri / 3);
+        if (formula > 1) {
+          incumplidos6.push("relación nitrato/nitrito");
+          incidencias["relación nitrato/nitrito (valor paramétrico)"] = (incidencias["relación nitrato/nitrito (valor paramétrico)"] || 0) + 1;
+        }
+      }
+
+      //const motivo = muestra.getAttribute("motivo");
+      motivos[motivo] = (motivos[motivo] || 0) + 1;
+
+
+  // calif nueva
+  
+  const codigosMuestra = Array.from(parametros).map(p => p.getAttribute("codigo"));
+const esTipoGrifo = tipoAsignado === "GRIFO";
+const perfilMinimos = esTipoGrifo ? parametrosMinimosGrifo : parametrosMinimos;
+const tieneTodosMinimos = perfilMinimos.every(c => codigosMuestra.includes(c));
+
+
+
+// Lógica corregida para calificación
+
+let calif = "1";
+let obs = "";
+
+if (tieneTodosMinimos) {
+  if (incumplidos2.length > 0) {
+    calif = "2";
+    obs = "Incumple VP " + incumplidos2.join(", ");
+    noAptas++;
+  } else if (incumplidos6.length > 0) {
+    calif = "7";
+    obs = "Incumple VP " + incumplidos6.join(", ");
+    calif7++;
+    incumplenVPConMinimos++;
+  } else {
+    aptas++;
+  }
+} else {
+  if (incumplidos2.length > 0) {
+    calif = "2";
+    obs = "Incumple VP " + incumplidos2.join(", ");
+    noAptas++;
+  } else if (incumplidos6.length > 0) {
+    calif = "7";
+    obs = "Incumple VP " + incumplidos6.join(", ");
+    calif7++;
+    incumplenVPsinMinimos++;
+  } else {
+    calif = "6";
+    obs = "Cumple VP sin parámetros mínimos";
+    calif6++;
+  }
+}
+
+muestra.setAttribute("calificacion", calif);
+muestra.setAttribute("obscal", obs);
+
+
+      muestrasArray.push({
+        referencia: muestra.getAttribute("referencia"),
+        punto: muestra.getAttribute("punto"),
+        fechaana: muestra.getAttribute("fechaana"),
+        motivo: muestra.getAttribute("motivo"),
+        calificacion: muestra.getAttribute("calificacion"),
+        obscal: muestra.getAttribute("obscal"),
+        tipo: muestra.getAttribute("tipo"),
+        parametros: Array.from(parametros).map(p => ({
+          codigo: p.getAttribute("codigo"),
+          nombre: limites[p.getAttribute("codigo")] ? limites[p.getAttribute("codigo")][2] : p.getAttribute("codigo"),
+          resultado: p.getAttribute("resultado"),
+          tiporesultado: p.getAttribute("tiporesultado"),
+		  unimed: p.getAttribute("unimed") || ""
+        }))
+      });
+    }
+
+    // Gráfico de anillo para tipos SUPER / GRIFO
+    const donutCtx = document.getElementById('chartDonut').getContext('2d');
+    if (window.donutChart) window.donutChart.destroy();
+    window.donutChart = new Chart(donutCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['SUPER', 'GRIFO'],
+        datasets: [{
+          data: [tipos.SUPER || 0, tipos.GRIFO || 0],
+          backgroundColor: ['#007bff', '#28a745'] // azul y verde
+        }]
+      },
+      options: {
+        plugins: {
+          legend: { position: 'bottom' },
+          title: { display: true, text: 'Distribución por Tipo de Muestra' }
+        }
+      }
+    });
+
+    window.muestrasArray = muestrasArray;
+	
+resumen += `\n✅ Total aptas (Cód 1): ${aptas}`;
+resumen += `\n❌ Total no aptas (Cód 2): ${noAptas}`;
+resumen += `\n⚠️ Total inc. VP Cód 7 (c/ mínimos): ${incumplenVPConMinimos}`;
+resumen += `\n⚠️ Total inc. VP Cód 7 (s/ mínimos): ${incumplenVPsinMinimos}`;
+resumen += `\n🟦 Total CUMPLE VP (Cód 6): ${calif6}\n\n`;
+
+
+    resumen += "🧪 Muestras por tipo:\n";
+    for (let [tipo, count] of Object.entries(tipos)) {
+      resumen += `   - ${tipo}: ${count}\n`;
+    }
+
+    resumen += "\n📊 Muestras por motivo:\n";
+    for (let [motivo, count] of Object.entries(motivos)) {
+      resumen += `   - Motivo ${obtenerMotivo(motivo)}: ${count}\n`;
+    }
+
+
+if (correccionesRealizadas.length > 0) {
+  resumen += `\n🛠️ Problemas corregidos automáticamente:\n`;
+  correccionesRealizadas.forEach(c => resumen += `• ${c}\n`);
+}
+
+
+    // Seguimiento detallado de muestras no aptas e incumplimientos VP, ordenado por referencia
+    resumen += `\n📌 Seguimiento detallado de muestras no aptas e incumplimientos VP:\n`;
+
+    const muestrasIncumplen = muestrasArray.filter(m => m.calificacion === "2" || m.calificacion === "7");
+
+    muestrasIncumplen.sort((a, b) => {
+      const refA = parseInt(a.referencia) || 0;
+      const refB = parseInt(b.referencia) || 0;
+      return refA - refB;
+    });
+
+    for (const mRel of muestrasIncumplen) {
+      let icono = "❓";
+      if (mRel.calificacion === "1") icono = "✅";
+      else if (mRel.calificacion === "7") icono = "⚠️";
+      else if (mRel.calificacion === "2") icono = "❌";
+
+      let parametrosTexto = "";
+      if (mRel.calificacion === "2" || mRel.calificacion === "7") {
+        let incumplidos = [];
+        if (mRel.obscal) {
+          const regex = /(?:Incumple|Fuera de valor paramétrico):?\s*([\w\s,áéíóúüñ]+)/i;
+          const match = mRel.obscal.match(regex);
+          if (match && match[1]) {
+            const params = match[1].split(",").map(p => p.trim());
+            incumplidos = params;
+          }
+        }
+        if (incumplidos.length) {
+          parametrosTexto = incumplidos.map(pnombre => {
+            const paramEncontrado = mRel.parametros.find(prm => prm.nombre.toLowerCase() === pnombre.toLowerCase());
+            if (paramEncontrado) {
+              const signo = paramEncontrado.tiporesultado === "L" ? "<" : ">";
+              return `${pnombre}: ${signo} ${paramEncontrado.resultado}`;
+            } else {
+              return pnombre;
+            }
+          }).join(" | ");
+        }
+      }
+	  
+	   
+
+resumen += `   ${icono} Ref: ${mRel.referencia}, Punto: ${obtenernombrePunto(mRel.punto)}, Fecha: ${mRel.fechaana}, Motivo: ${obtenerMotivo(mRel.motivo)}, Calif: ${obtenerCalif(mRel.calificacion)}, Incumple: ${generarResumenParametros(mRel.parametros)}`;
+
+	  if (parametrosTexto) resumen += `, Parámetros: ${parametrosTexto}`;
+      resumen += `\n`;
+    }
+
+    // Seguimiento de muestras no aptas:
+    resumen += `\n📌 Seguimiento de muestras no aptas:\n`;
+
+  
+    muestrasArray = Array.from(muestras).map(m => {
+      const punto = m.getAttribute("punto");
+      const fecha = m.getAttribute("fechaana");
+      const calif = m.getAttribute("calificacion");
+      const obs = m.getAttribute("obscal") || "—";
+      const ref = m.getAttribute("referencia");
+      const motivo = m.getAttribute("motivo");
+
+      let incumplimientos = [];
+      const parametros = m.getElementsByTagName("parametro");
+      for (let p of parametros) {
+        const codigo = p.getAttribute("codigo");
+        const nombre = limites[codigo]?.[2] || codigo;
+        const resultado = p.getAttribute("resultado");
+        const tipo = p.getAttribute("tipo"); // G o L
+        incumplimientos.push({ codigo, nombre, resultado, tipo });
+      }
+
+      return {
+        punto,
+        fecha,
+        calif,
+        obs,
+        ref,
+        motivo,
+        incumplimientos,
+        rawParametros: m.getElementsByTagName("parametro")
+      };
+    });
+
+    let yaProcesados = new Set();
+
+    muestrasArray
+      .filter(m => m.calif === "2")
+      .forEach(noApta => {
+        const claveSeguimiento = noApta.punto + "_" + noApta.fecha;
+        if (yaProcesados.has(claveSeguimiento)) return;
+
+        resumen += `\n🔎 Punto ${obtenernombrePunto(noApta.punto)} desde ${noApta.fecha}:\n`;
+
+        // Detectar qué parámetros provocaron la no aptitud
+        let parametrosClave = [];
+        noApta.incumplimientos.forEach(p => {
+          if (noApta.obs.includes(p.nombre)) {
+            parametrosClave.push(p.nombre);
+          }
+        });
+
+        const relacionadas = muestrasArray
+          .filter(m =>
+            m.punto === noApta.punto &&
+            parseFecha(m.fecha) >= parseFecha(noApta.fecha)
+          )
+          .sort((a, b) => parseFecha(a.fecha) - parseFecha(b.fecha));
+
+        relacionadas.forEach(m => {
+          let icono = "❓";
+          if (m.calif === "1") icono = "✅";
+          else if (m.calif === "6") icono = "🟦";
+          else if (m.calif === "2") icono = "❌";
+
+          resumen += `   ${icono} Fecha: ${m.fecha}, Ref: ${m.ref}, Motivo: ${obtenerMotivo(m.motivo)}, Calificación: ${obtenerCalif(m.calif)}, Obs: ${m.obs}\n`;
+
+          // Mostrar siempre el valor del parámetro en seguimiento, tenga la calificación que tenga
+          m.incumplimientos.forEach(p => {
+            if (parametrosClave.includes(p.nombre)) {
+              let tipo = null;
+              for (let i = 0; i < m.rawParametros.length; i++) {
+                if (m.rawParametros[i].getAttribute("codigo") === p.codigo) {
+                  tipo = m.rawParametros[i].getAttribute("tipo");
+                  break;
+                }
+              }
+
+              const signo = tipo === "L" ? "<" : ">";
+              resumen += `       ↳ ${p.nombre}: ${signo} ${p.resultado}\n`;
+            }
+          });
+        });
+
+        yaProcesados.add(claveSeguimiento);
+      });
+
+    document.getElementById("resumen").innerHTML = resumen;
+
+    const serializer = new XMLSerializer();
+    document.getElementById("output").value = serializer.serializeToString(xmlDoc);
+
+    // Gráfico circular
+	
+	
+	const pieCtx = document.getElementById('chartPie').getContext('2d');
+if (pieChart) pieChart.destroy();
+
+pieChart = new Chart(pieCtx, {
+  type: 'pie',
+  data: {
+    labels: ['Aptas', 'Cumplen VP', 'Incumplen VP', 'No aptas'],
+    datasets: [{
+      data: [
+        aptas,
+        calif6,  // Cumplen VP (Cód 6)
+        incumplenVPConMinimos + incumplenVPsinMinimos,  // Incumplen VP (Cód 7)
+        noAptas
+      ],
+      backgroundColor: ['#4caf50', '#2196f3', '#ff9800', '#f44336']
+    }]
+  },
+  options: {
+    plugins: {
+      legend: { position: 'bottom' },
+      title: { display: true, text: 'Distribución de Calificaciones' }
+    }
+  }
+});
+
+	
+
+    // Gráfico barras
+    const barCtx = document.getElementById('chartBar').getContext('2d');
+    if (barChart) barChart.destroy();
+    barChart = new Chart(barCtx, {
+      type: 'bar',
+      data: {
+        labels: Object.keys(incidencias),
+        datasets: [{
+          label: 'Número de incidencias',
+          data: Object.values(incidencias),
+          backgroundColor: '#2196f3'
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        plugins: {
+          title: { display: true, text: 'Incidencias por Parámetro' },
+          legend: { display: false }
+        }
+      }
+    });
+	
+	
+	window.xmlDocGlobal = xmlDoc;	
+	
+  };
+
+  reader.readAsText(file);
+}
+function descargar() {
+  const doc = window.xmlDocGlobal;
+  if (!doc) {
+    alert("⚠️ Debes procesar primero un archivo XML antes de poder descargar.");
+    return;
+  }
+
+  const contenido = new XMLSerializer().serializeToString(doc);
+  const blob = new Blob([contenido], { type: "application/xml" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${window.fechaInicioGlobal}_${window.fechaFinGlobal}_EKUIS.xml`;
+  a.click();
+}
+
+
+function mostrarModalCompleto() {
+  if (!window.muestrasArray || window.muestrasArray.length === 0) {
+    alert("⚠️ Debes procesar un archivo primero.");
+    return;
+  }
+
+  const tbody = document.querySelector("#tablaCompleta tbody");
+  tbody.innerHTML = "";
+
+  const iconos = { "1": "✅", "6": "🟦", "2": "❌", "7": "⚠️" };
+
+  window.muestrasArray.forEach(muestra => {
+    let parametrosTexto = "";
+    let numTest = Array.isArray(muestra.parametros) ? muestra.parametros.length : 0;
+
+    if (["2", "7"].includes(muestra.calificacion)) {
+      let incumplidos = [];
+
+      if (muestra.obscal) {
+        const regex = /Incumple VP ([\w\s:.,><-]+)/i;
+        const match = muestra.obscal.match(regex);
+        if (match && match[1]) {
+          incumplidos = match[1].split(",").map(p => p.trim());
+        }
+      }
+
+      parametrosTexto = incumplidos.join(", ");
+    }
+
+    const fila = document.createElement("tr");
+
+    // Fondo azul si calificación es 6
+    if (muestra.calificacion === "6") {
+      fila.style.backgroundColor = "#e6f2ff";
+    }
+
+    const btnEditar = `<button onclick="editarMuestra('${muestra.referencia}')" style="background:#007bff; color:white; border:none; padding:2px 6px; border-radius:4px;">✏️</button>`;
+
+    parametrosTexto = generarResumenParametros(muestra.parametros);
+
+    fila.innerHTML = `
+      <td>${btnEditar}</td>
+      <td>${muestra.referencia}</td>
+      <td>${obtenernombrePunto(muestra.punto)}&nbsp;&nbsp;</td>
+      <td>${muestra.fechaana}</td>
+      <td style="text-align:center;">${obtenerMotivo(muestra.motivo)}</td>
+      <td style="text-align:center;">${iconos[muestra.calificacion] || muestra.calificacion}</td>
+      <td style="font-size: 0.85em;">${muestra.obscal || "—"}</td>
+      <td style="font-size: 0.7em;">${parametrosTexto || "—"}</td>
+      <td style="text-align:center;">${numTest}</td>
+      <td style="text-align:center;">${muestra.tipo || "—"}</td>
+    `;
+
+    tbody.appendChild(fila);
+  });
+
+  document.getElementById("modalCompleto").style.display = "block";
+}
+
+
+
+
+function copiarTabla() {
+  const tabla = document.getElementById("tablaCompleta");
+  if (!tabla) return alert("La tabla no está disponible.");
+
+  let texto = "";
+  const filas = tabla.querySelectorAll("tr");
+  filas.forEach(fila => {
+    const columnas = fila.querySelectorAll("th, td");
+    let filaTexto = [];
+    columnas.forEach(col => {
+      filaTexto.push(col.innerText.trim());
+    });
+    texto += filaTexto.join("\t") + "\n";
+  });
+
+  navigator.clipboard.writeText(texto).then(() => {
+    alert("Tabla copiada al portapapeles.");
+  }).catch(err => {
+    alert("Error al copiar: " + err);
+  });
+}
+
+function descargarTablaTXT() {
+  const tabla = document.getElementById("tablaCompleta");
+  if (!tabla) return alert("La tabla no está disponible.");
+
+  let texto = "";
+  const filas = tabla.querySelectorAll("tr");
+  filas.forEach(fila => {
+    const columnas = fila.querySelectorAll("th, td");
+    let filaTexto = [];
+    columnas.forEach(col => {
+      filaTexto.push(col.innerText.trim());
+    });
+    texto += filaTexto.join("\t") + "\n";
+  });
+
+  const blob = new Blob([texto], {type: "text/plain"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+ a.download = `${window.fechaInicioGlobal}_${window.fechaFinGlobal}_EKUIS.txt`;
+
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+
+
+function obtenerTextoSeguimiento() {
+  const textoCompleto = document.getElementById("resumen").textContent;
+  return textoCompleto.trim();
+}
+
+function copiarTextoSeguimiento() {
+  const texto = obtenerTextoSeguimiento();
+  if (!texto) {
+    alert("No hay texto para copiar.");
+    return;
+  }
+  navigator.clipboard.writeText(texto).then(() => {
+    alert("Seguimiento de incumplimientos copiado al portapapeles.");
+  }).catch(err => {
+    alert("Error al copiar texto: " + err);
+  });
+}
+
+function descargarTextoSeguimiento() {
+  const texto = obtenerTextoSeguimiento();
+  if (!texto) {
+    alert("No hay texto para descargar.");
+    return;
+  }
+  const blob = new Blob([texto], {type: "text/plain"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+a.download = `${window.fechaInicioGlobal}_${window.fechaFinGlobal}_EKUIS_incumplimientos.txt`;
+
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function editarMuestra(referencia) {
+  alert("Edición de muestra " + referencia + " (a implementar)");
+}
+
+
+function cerrarModalCompleto() {
+  document.getElementById("modalCompleto").style.display = "none";
+}
+
+
+
+</script>
+ <script>
+    function generarTexto() {
+      const texto = "1. Cambio de unidades de cobre y boro de µg/L a mg/L en caso necesario \n2. Cambio unidades Plaguicidas de ng/L a µg/L \n3. Cambio unidades de Cloratos y cloritos de µg/L a mg/L\n4. Modificación de tiporesultado y resultado a micro según ISO \n5. Asignación de TIPO GRIFO a motivo 5 \n6. Asignación de la calificación\n7. Incluir en OBSCAL los parámetros incumplidos \n8.Validar longitud del punto muestreo y añadir 0 al principio si no tiene.\n9. Validar que existe el punto de muestreo y mostrar su nombre junto a su ZA\n10.Validar que fecha analisis < fecha toma \n11. Validar que motivo sea valido \n12. Validar que si motivo es incidencia debe haber numero de LIMS en obslab \n13. Validar que existe calculo serogrupo si LEGIO>100\n14.Estadísticas\n15.Edición de datos del registro de muestras\n16. Mostrar parametros de cada muestra\n17.Edición e incorporación de análisis subcontratados";
+      alert(texto);
+    }
+	function registrarLogConversion(ref, codigo, original, corregido, unidad) {
+  const logList = document.getElementById("logUnidades");
+  const li = document.createElement("li");
+  li.textContent = `Ref ${ref} | ${codigo}: ${original} → ${corregido} ${unidad}`;
+  logList.appendChild(li);
+}
+
+
+	
+function editarMuestra(ref) {
+  const muestra = window.muestrasArray.find(m => m.referencia === ref);
+  if (!muestra) return alert("No se encontró la muestra " + ref);
+
+  document.getElementById("editReferencia").value = muestra.referencia;
+  document.getElementById("editTipo").value = muestra.tipo || "SUPER";
+  document.getElementById("editMotivo").value = muestra.motivo || "1";
+  document.getElementById("editCalificacion").value = muestra.calificacion || "1";
+  document.getElementById("editObslab").value = muestra.obslab || "";
+  document.getElementById("editObscal").value = muestra.obscal || "";
+  document.getElementById("tituloEdicion").textContent = "Editar muestra " + muestra.referencia;
+  document.getElementById("editFecha").textContent = muestra.fechaana || "—";
+
+  // ✅ Añadir aquí: Punto y zona
+  const punto = muestra.punto || muestra.getAttribute?.("punto") || "";
+  const codigoPunto = punto.toString().padStart(11, '0');
+  const info = puntosInfo.find(p => p.cod === codigoPunto);
+
+  document.getElementById("editPuntoNombre").textContent = info ? info.nombre : codigoPunto;
+  document.getElementById("editZona").textContent = info ? info.zona : "Desconocida";
+
+  document.getElementById("modalEdicion").style.display = "block";
+  cargarParametrosEnEdicion(muestra.parametros);
+}
+	
+	
+		
+	
+function cerrarModalEdicion() {
+  document.getElementById("modalEdicion").style.display = "none";
+}
+
+
+
+
+function guardarEdicion() {
+  const ref = document.getElementById("editReferencia").value;
+  const muestra = window.muestrasArray.find(m => m.referencia === ref);
+  if (!muestra) return alert("Error al guardar: muestra no encontrada");
+
+  const nuevoTipo = document.getElementById("editTipo").value;
+  const nuevoMotivo = document.getElementById("editMotivo").value;
+  const nuevaCalificacion = document.getElementById("editCalificacion").value;
+  const nuevoObslab = document.getElementById("editObslab").value.trim();
+  const nuevoObscal = document.getElementById("editObscal").value.trim();
+
+  let haCambiado = false;
+  let resumen = `• Ref ${ref} | `;
+
+if (nuevoTipo !== (muestra.tipo || "").toString().trim()) {
+    resumen += `Tipo: ${muestra.tipo} → ${nuevoTipo}, `;
+    haCambiado = true;
+  }
+  if (nuevoMotivo !== (muestra.motivo || "").toString().trim()) {
+    resumen += `Motivo: ${obtenerMotivo(muestra.motivo)} → ${obtenerMotivo(nuevoMotivo)}, `;
+    haCambiado = true;
+  }
+  if (nuevaCalificacion !== (muestra.calificacion || "").toString().trim()) {
+    resumen += `Calificación: ${obtenerCalif(muestra.calificacion)} → ${obtenerCalif(nuevaCalificacion)}, `;
+    haCambiado = true;
+  }
+  if (nuevoObslab !== (muestra.obslab || "").toString().trim()) {
+    resumen += `Obslab: "${muestra.obslab || "—"}" → "${nuevoObslab}", `;
+    haCambiado = true;
+  }
+  if (nuevoObscal !== (muestra.obscal || "").toString().trim()) {
+    resumen += `Obscal: "${muestra.obscal || "—"}" → "${nuevoObscal}", `;
+    haCambiado = true;
+  }
+
+  // Si hubo cambios, actualiza resumen
+  if (haCambiado) {
+    const li = document.createElement("li");
+    li.textContent = resumen.replace(/, $/, "");
+    document.getElementById("listaCambiosUsuario").appendChild(li);
+	  alert("✅ Cambios guardados para la muestra " + ref);
+  }
+
+  // Guardar valores actualizados en el objeto JS
+  muestra.tipo = nuevoTipo;
+  muestra.motivo = nuevoMotivo;
+  muestra.calificacion = nuevaCalificacion;
+  muestra.obslab = nuevoObslab;
+  muestra.obscal = nuevoObscal;
+
+  // Actualiza en el XML DOM
+  const muestraXML = window.xmlDocGlobal.querySelector(`muestra[referencia="${ref}"]`);
+  if (muestraXML) {
+    muestraXML.setAttribute("tipo", muestra.tipo);
+    muestraXML.setAttribute("motivo", muestra.motivo);
+    muestraXML.setAttribute("calificacion", muestra.calificacion);
+    muestraXML.setAttribute("obslab", muestra.obslab);
+    muestraXML.setAttribute("obscal", muestra.obscal);
+  }
+
+  cerrarModalEdicion();
+
+
+}
+
+
+
+function mostrarModal() {
+  const tbody = document.getElementById("tablaLimitesBody");
+  tbody.innerHTML = ""; // Limpia contenido previo
+
+  for (let codigo in limites) {
+    const [limPerm, limNoApt, nombre, unidad] = limites[codigo];
+    const fila = document.createElement("tr");
+    fila.innerHTML = `
+      <td>${nombre}</td>
+      <td>${codigo}</td>
+      <td>${limPerm ?? '—'}</td>
+      <td>${limNoApt ?? '—'}</td>
+      <td>${unidad || '—'}</td>
+    `;
+    tbody.appendChild(fila);
+  }
+
+  document.getElementById("modalLimites").style.display = "block";
+}
+
+
+	function cerrarModal() {
+  document.getElementById("modalLimites").style.display = "none";
+}
+
+	
+  </script>
+
+<script>
+  // Función para crear una fila (simulada
+  function crearFila(i) {
+    const tbody = document.getElementById("tablaParametros");
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td><input type="text" name="codigo_${i}" /></td>
+      <td><input type="text" name="ensayo_${i}" /></td>
+      <td><input type="text" name="tipo_${i}" /></td>
+      <td><input type="text" name="resultado_${i}" /></td>
+      <td><input type="text" name="unidad_${i}" /></td>
+    `;
+    tbody.appendChild(row);
+  }
+
+  // Inicializar filas
+  function inicializarFilasParametros(cantidad = 1) {
+    const tbody = document.getElementById("tablaParametros");
+    tbody.innerHTML = ''; // limpia contenido anterior si se vuelve a abrir
+    for (let i = 0; i < cantidad; i++) {
+      crearFila(i);
+    }
+  }
+
+  // Abrir modal y ejecutar lógica
+  function abrirModalOutsourcing() {
+  if (!window.xmlDocGlobal || !window.xmlDocGlobal.documentElement) {
+    alert("❌ No se ha cargado ningún XML. Por favor, cargue un archivo antes de continuar.");
+    return;
+  }
+
+  document.getElementById("modalOutsourcing").style.display = "block";
+  inicializarFilasParametros();
+}
+
+
+  // Cerrar modal
+  function cerrarModalOutsourcing() {
+    document.getElementById("modalOutsourcing").style.display = "none";
+  }
+
+  //  función aceptar
+  
+  function generarXMLoutsourcing() {
+    const xmlSalida = document.getElementById("salidaXML");
+    xmlSalida.value = "<xml>Generado aquí...</xml>";
+  }
+  
+  
+  
+const opcionesCodigo = {
+  "COLO":  { nombre: "Color", ensayo: "PNTV-COL", unimedVisual: "mg/L", unimedXML: "mg/L" },
+  "CLVI":{ nombre: "Cloruro de vinilo", ensayo: "PNTV-Cloruro vinil", unimedVisual: "µg/L", unimedXML: "&#181;g/L" },
+  "BISFA": { nombre: "Bisfenol A", ensayo: "PNTV Bisfenola", unimedVisual: "µg/L", unimedXML: "&#181;g/L" },
+  "LEG":  { nombre: "Legionella spp", ensayo: "UNE-EN ISO", unimedVisual: "UFC/L", unimedXML: "UFC/L" },
+  "LEGPN1":  { nombre: "Legionella Pneu ser. 1", ensayo: "UNE-EN ISO", unimedVisual: "UFC/L", unimedXML: "UFC/L" },
+  "LEGPN214":  { nombre: "Legionella Pneu ser.2-14", ensayo: "UNE-EN ISO", unimedVisual: "UFC/L", unimedXML: "UFC/L" }
+};
+
+const codigosMicro = ["LEG", "LEGPN", "LEGPN214", "BH22", "COTO","CSF","CLPER","ENTCO","ECOLI"];
+
+
+const opcionesTipoResultado = {
+  "N": "num",
+  "L": "<",
+  "G": ">",
+  "A": "Ausencia",
+  "P": "Presencia",
+  "T": "Texto",
+  "X": "Presencia<3",
+  "R": "RecuentoEstimado"
+};
+
+
+
+
+function crearFila(index) {
+  const row = document.createElement("tr");
+
+  const tdCodigo = document.createElement("td");
+  tdCodigo.style.width = "15%";
+  const selectCodigo = document.createElement("select");
+  selectCodigo.name = `codigo${index}`;
+  for (let cod in opcionesCodigo) {
+    const opt = document.createElement("option");
+    opt.value = cod;
+    opt.textContent = opcionesCodigo[cod].nombre;
+    selectCodigo.appendChild(opt);
+  }
+
+  const tdEnsayo = document.createElement("td");
+  tdEnsayo.style.width = "25%";
+  const ensayoInput = document.createElement("input");
+  ensayoInput.type = "text";
+  ensayoInput.maxLength = 25;
+  ensayoInput.placeholder = opcionesCodigo[selectCodigo.value].ensayo;
+
+  const tdTipo = document.createElement("td");
+  tdTipo.style.width = "25%";
+  const selectTipo = document.createElement("select");
+
+  const tdResultado = document.createElement("td");
+  tdResultado.style.width = "20%";
+  const inputResultado = document.createElement("input");
+  inputResultado.type = "text";
+  inputResultado.maxLength = 12;
+
+  const tdUnimed = document.createElement("td");
+  tdUnimed.style.width = "20%";
+  const unimedInput = document.createElement("input");
+  unimedInput.type = "text";
+  unimedInput.readOnly = true;
+  unimedInput.value = opcionesCodigo[selectCodigo.value].unimedVisual;
+
+  function actualizarOpcionesTipoResultado() {
+    const codigoSeleccionado = selectCodigo.value.trim();
+    selectTipo.innerHTML = "";
+
+    for (let cod in opcionesTipoResultado) {
+      const esMicro = codigosMicro.some(m => codigoSeleccionado.startsWith(m));
+      const restringidos = ["A", "P", "X", "R"];
+      if (!esMicro && restringidos.includes(cod)) continue;
+
+      const opt = document.createElement("option");
+      opt.value = cod;
+      opt.textContent = opcionesTipoResultado[cod];
+      selectTipo.appendChild(opt);
+    }
+  }
+
+  actualizarOpcionesTipoResultado();
+
+  selectTipo.addEventListener("change", () => {
+    const tipo = selectTipo.value;
+
+    if (tipo === "A") {
+      inputResultado.value = "Ausencia";
+      inputResultado.readOnly = true;
+    } else if (tipo === "P") {
+      inputResultado.value = "Presencia";
+      inputResultado.readOnly = true;
+    } else if (tipo === "X") {
+      inputResultado.value = "Presencia <3";
+      inputResultado.readOnly = true;
+    } else if (tipo === "R") {
+      inputResultado.readOnly = false;
+      inputResultado.placeholder = "Introduce número";
+
+      inputResultado.addEventListener("input", () => {
+        const valorNum = inputResultado.value.replace(/[^\d.]/g, "");
+        inputResultado.value = valorNum ? `Rec. Est. ${valorNum}` : "";
+      }, { once: true });
+    } else {
+      inputResultado.value = "";
+      inputResultado.readOnly = false;
+      inputResultado.placeholder = "";
+    }
+
+    row.style.backgroundColor = inputResultado.value.trim() ? "#d4edda" : "";
+  });
+
+  inputResultado.addEventListener("input", () => {
+    row.style.backgroundColor = inputResultado.value.trim() ? "#d5fdd5" : "";
+  });
+
+  selectCodigo.addEventListener("change", () => {
+    ensayoInput.value = "";
+    ensayoInput.placeholder = opcionesCodigo[selectCodigo.value].ensayo;
+    unimedInput.value = opcionesCodigo[selectCodigo.value].unimedVisual;
+    actualizarOpcionesTipoResultado();
+    selectTipo.selectedIndex = 0;
+    inputResultado.value = "";
+    inputResultado.readOnly = false;
+    inputResultado.placeholder = "";
+    row.style.backgroundColor = "";
+  });
+
+  tdCodigo.appendChild(selectCodigo);
+  tdEnsayo.appendChild(ensayoInput);
+  tdTipo.appendChild(selectTipo);
+  tdResultado.appendChild(inputResultado);
+  tdUnimed.appendChild(unimedInput);
+
+  row.appendChild(tdCodigo);
+  row.appendChild(tdEnsayo);
+  row.appendChild(tdTipo);
+  row.appendChild(tdResultado);
+  row.appendChild(tdUnimed);
+
+  document.getElementById("tablaParametros").appendChild(row);
+}
+
+
+
+
+function inicializarFilasParametros(cantidad = 15) {
+  for (let i = 0; i < cantidad; i++) {
+    crearFila(i);
+  }
+}
+
+
+function generarXMLoutsourcing() {
+  const ref = document.getElementById("referencia").value.trim();
+  if (!ref || ref.length < 3) {
+    alert("⚠️ La referencia debe tener al menos 3 caracteres.");
+    return;
+  }
+
+  const rows = document.querySelectorAll("#tablaParametros tr");
+  const muestraXML = window.xmlDocGlobal.querySelector(`muestra[referencia="${ref}"]`);
+
+  if (!muestraXML) {
+    alert("❌ No se encontró la muestra con referencia " + ref);
+    return;
+  }
+
+  const listaLog = document.getElementById("listaParamSubcontratados");
+  let salida = "";
+  let nuevos = 0;
+
+  let superaBISFA = false;
+  let superaCLVI = false;
+
+  rows.forEach(row => {
+    const celdas = row.querySelectorAll("td");
+    const codigo = celdas[0].querySelector("select").value;
+    const ensayo = celdas[1].querySelector("input").value.trim() || opcionesCodigo[codigo]?.ensayo || "—";
+    const tipo = celdas[2].querySelector("select").value;
+    const resultado = celdas[3].querySelector("input").value.trim();
+    let unimed = opcionesCodigo[codigo]?.unimedXML || "—";
+
+    if (!resultado) return;
+
+    // Comprobar si ya existe el parámetro
+    const yaExiste = muestraXML.querySelector(`parametro[codigo="${codigo}"]`);
+    if (yaExiste) {
+      alert(`⚠️ El parámetro ${codigo} ya existe en la muestra ${ref}, no se añadirá duplicado.`);
+      return;
+    }
+
+    // Comprobar VP superado
+    const valor = parseFloat(resultado.replace(",", "."));
+    if (codigo === "BISFA" && valor > 2.5) superaBISFA = true;
+    if (codigo === "CLVI" && valor > 0.5) superaCLVI = true;
+
+    // Convertir unidad
+    unimed = unimed.replace(/&#181;|&micro;/gi, "µ");
+
+    // Crear nodo XML
+    const nuevoParam = window.xmlDocGlobal.createElement("parametro");
+    nuevoParam.setAttribute("codigo", codigo);
+    nuevoParam.setAttribute("ensayo", ensayo);
+    nuevoParam.setAttribute("tiporesultado", tipo);
+    nuevoParam.setAttribute("resultado", resultado);
+    nuevoParam.setAttribute("unimed", unimed);
+    muestraXML.appendChild(nuevoParam);
+
+    salida += `<parametro codigo="${codigo}" ensayo="${ensayo}" tiporesultado="${tipo}" resultado="${resultado}" unimed="${unimed}"/>\n`;
+
+    // Log visual
+    const li = document.createElement("li");
+    li.textContent = `Ref ${ref} → Añadido: ${codigo}, Resultado: ${resultado} ${unimed}`;
+    listaLog.appendChild(li);
+
+    nuevos++;
+  });
+
+  document.getElementById("salidaXML").value = salida.trim();
+
+  // ⚠️ Alertas por superación de valores paramétricos
+  const alertas = [];
+  if (superaBISFA) alertas.push("BISFA > 2.5");
+  if (superaCLVI) alertas.push("CLVI > 0.5");
+
+  if (alertas.length > 0) {
+    alert(`⚠️ Se ha superado el valor paramétrico en la muestra ${ref}:\n• ${alertas.join("\n• ")}`);
+  }
+
+  if (nuevos === 0) {
+    alert("ℹ️ No se añadió ningún parámetro nuevo.");
+  } else {
+    alert(`✅ Se añadieron ${nuevos} parámetro(s) a la muestra ${ref}.`);
+  }
+}
+
+
+
+
+function toggleParametros() {
+  const div = document.getElementById("contenedorParametros");
+  div.style.display = div.style.display === "none" ? "block" : "none";
+}
+
+function cargarParametrosEnEdicion(parametros) {
+  const contenedor = document.getElementById("parametrosEdicion");
+  contenedor.innerHTML = "";
+
+  const tiposAmigables = {
+    "N": "Numérico",
+    "T": "Texto",
+    "G": "Mayor que ( > )",
+    "L": "Menor que ( < )",
+    "A": "Ausencia",
+    "P": "Presencia",
+    "X": "Presencia < 3",
+    "R": "Recuento estimado"
+  };
+
+  parametros.forEach((param, i) => {
+    const codigo = param.codigo;
+    const tipo = param.tiporesultado || "N";
+    const resultado = parseFloat(param.resultado);
+    const limitesParam = limites[codigo];
+    const nombreBase = (limitesParam?.[2] || codigo).toUpperCase();
+    const unidad = param.unimed || limitesParam?.[3] || "";
+
+    let asteriscos = "";
+    let fondo = "";
+
+    if (!isNaN(resultado) && limitesParam) {
+      const [limite1, limite2] = limitesParam;
+      if (limite1 !== null && resultado > limite1) {
+        asteriscos = "*";
+        fondo = "#fff3cd"; // amarillo claro
+      }
+      if (limite2 !== null && resultado > limite2) {
+        asteriscos = "**";
+        fondo = "#f8d7da"; // rojo claro
+      }
+    }
+
+    const nombre = nombreBase + asteriscos;
+
+    const div = document.createElement("div");
+    div.style.display = "grid";
+    div.style.alignItems = "center";
+    div.style.gridTemplateColumns = "200px 110px 100px 100px";
+    div.style.gap = "6px";
+    div.style.marginBottom = "6px";
+    if (fondo) div.style.backgroundColor = fondo;
+
+    div.innerHTML = `
+      <div style="font-weight: bold;" title="${codigo}">${nombre}</div>
+
+      <label>
+        <select name="tiporesultado${i}" data-index="${i}" onchange="actualizarCodigoTipo(this)">
+          ${Object.entries(tiposAmigables).map(([cod, desc]) =>
+            `<option value="${cod}" ${tipo === cod ? "selected" : ""}>${desc}</option>`
+          ).join('')}
+        </select>
+      </label>
+
+      <label>
+        <input type="text" value="${param.resultado || ''}" name="resultado${i}" size="6">
+      </label>
+
+      <label>
+        <input type="text" value="${unidad}" name="unimed${i}" readonly style="background:#eee; width:100px;">
+      </label>
+    `;
+
+    contenedor.appendChild(div);
+  });
+}
+
+
+</script>
+
+
+</body>
+</html>
